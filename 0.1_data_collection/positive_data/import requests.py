@@ -28,9 +28,9 @@ def sp_ok(v):  # v = text of a single cell in the "Signal peptide" column
     if "not cleaved" in cell_into_text or "unknown" in cell_into_text or any(c in cell_into_text for c in "?<>"):
         return False
     m = sp.match(cell_into_text)  # m = regex match object on the cell
-    return bool(m) and int(m.group(1)) == 1 and int(m.group(2)) >= 14
+    return bool(m) and int(m.group(1)) == 1 and int(m.group(2)) >= 14 # in the end returns False/True based on respected filters for every row
 
-col = df["Signal peptide"].apply(sp_ok)  # col = boolean series (True/False) for each row
+col = df["Signal peptide"].apply(sp_ok)  # col = boolean series (True/False) for each row 
 
 clean = df[col].copy()  # clean = dataset containing only valid positive entries
 df[col == False].to_csv("positive_SP_excluded.tsv", sep="\t", index=False)
