@@ -16,7 +16,7 @@ params = {
 r = requests.get(url, params = params)
 r.raise_for_status()
 
-#Create a ew tsv file with the requested parameters
+#Create a new tsv file with the requested parameters
 with open("uniprot_results.tsv", "w") as f:
     f.write(r.text)
 
@@ -24,7 +24,7 @@ df = pd.read_csv("uniprot_results.tsv", sep = "\t")
 
 
 #We use compile method from re library to isolate a specific part of the string which contains the numbers corresponding to the signal peptide length
-pat = re.compile(r'^SIGNAL\s+(\d+)\.\.(\d+)\b')
+sp = re.compile(r'^SIGNAL\s+(\d+)\.\.(\d+)\b')
 
 #We create a function to filter the dataset, removing entries with unknown or absent cleavage site
 def sp_ok(v):
@@ -34,7 +34,7 @@ def sp_ok(v):
     low = t.lower()
     if "not cleaved" in low or "unknown" in low or any(c in t for c in "?<>"):
         return False
-    m = pat.match(t)
+    m = sp.match(t)
     return bool(m) and int(m.group(2)) >= 14
 
 #Apply the function sp_ok at every cell of the column col. Col is a column of True/False, to make us understand if a entry is cleaved (true) or not cleaved or unknown (false)
@@ -57,7 +57,7 @@ def kingdom(s):
 
 #We create a function that reuse the same pattern of the filter to extract the final position of the SP, that is the cleavage site
 def cleavage_site(s):
-    m = pat.match(str(s).strip())
+    m = sp.match(str(s).strip())
     return int(m.group(2)) if m else None
 
 #Create a dataframe with exactly the 5 columns requested by the slides, in the correct order
