@@ -2,8 +2,6 @@ import requests
 import pandas as pd
 import re
 
-
-#we set the parameters of the query 
 url = "https://rest.uniprot.org/uniprotkb/stream"
 params = {
     "query": "(reviewed:true) AND (taxonomy_id:2759) AND (fragment:false) "
@@ -12,42 +10,33 @@ params = {
     "fields": "accession,organism_name,lineage,length,ft_signal,sequence",
 }
 
-#get method from the requests library to save the results of the query. We also use raise_for_status to avoid infinite loop in case of issues
-r = requests.get(url, params = params)
+r = requests.get(url, params=params, timeout=300)
 r.raise_for_status()
 
-#Create a new tsv file with the requested parameters
-with open("uniprot_results.tsv", "w") as f:
+with open("uniprot_results.tsv", "w", encoding="utf-8") as f:
     f.write(r.text)
 
-df = pd.read_csv("uniprot_results.tsv", sep = "\t")
+df = pd.read_csv("uniprot_results.tsv", sep="\t")
 
+# sp = regex pattern extracting the start (group 1) and end (group 2) of the signal peptide
+sp = re.compile(r'^SIGNAL\s+(\d+)\.\.(\d+)\b', re.IGNORECASE)
 
-#We use compile method from re library to isolate a specific part of the string which contains the numbers corresponding to the signal peptide length
-sp = re.compile(r'^SIGNAL\s+(\d+)\.\.(\d+)\b')
-
-#We create a function to filter the dataset, removing entries with unknown or absent cleavage site
-def sp_ok(v):
+def sp_ok(v):  # v = text of a single cell in the "Signal peptide" column
     if pd.isna(v):
         return False
-    t = str(v).strip()
-    low = t.lower()
-    if "not cleaved" in low or "unknown" in low or any(c in t for c in "?<>"):
+    cell_into_text = str(v).strip().lower()
+    if "not cleaved" in cell_into_text or "unknown" in cell_into_text or any(c in cell_into_text for c in "?<>"):
         return False
-    m = sp.match(t)
-    return bool(m) and int(m.group(2)) >= 14
+    m = sp.match(cell_into_text)  # m = regex match object on the cell
+    return bool(m) and int(m.group(1)) == 1 and int(m.group(2)) >= 14
 
-#Apply the function sp_ok at every cell of the column col. Col is a column of True/False, to make us understand if a entry is cleaved (true) or not cleaved or unknown (false)
-col = df["Signal peptide"].apply(sp_ok)
+col = df["Signal peptide"].apply(sp_ok)  # col = boolean series (True/False) for each row
 
-#We save the clean columns to the clean variable and we create a new tsv file with all the excluded entries (just to verify if the script worked)
-clean = df[col].copy()
-df[~col].to_csv("positive_SP_excluded.tsv", sep="\t", index=False)
+clean = df[col].copy()  # clean = dataset containing only valid positive entries
+df[col == False].to_csv("positive_SP_excluded.tsv", sep="\t", index=False)
 
-#for ordered output as request
-
-#We create a fucntion to split the row taxonomic lineage at commas and clean the spaces: the output will be a list like Metazoa (kingdom). Then it rebuilds the set of clean names of the kingdoms
-def kingdom(s):
+# Extract taxonomic kingdom and numeric cleavage position, then save TSV and FASTA
+def kingdom(s):  # s = string containing the full taxonomic lineage of the row
     parts = [p.strip() for p in str(s).split(',')]
     names = {re.sub(r'\s*\(.*\)$', '', p) for p in parts}
     if 'Metazoa' in names:         return 'Metazoa'
@@ -55,24 +44,21 @@ def kingdom(s):
     if 'Viridiplantae' in names:   return 'Plants'
     return 'Other'
 
-#We create a function that reuse the same pattern of the filter to extract the final position of the SP, that is the cleavage site
-def cleavage_site(s):
+def cleavage_site(s):  # s = already validated "Signal peptide" string
     m = sp.match(str(s).strip())
     return int(m.group(2)) if m else None
 
-#Create a dataframe with exactly the 5 columns requested by the slides, in the correct order
 out = pd.DataFrame({
     'accession':     clean['Entry'],
     'organism':      clean['Organism'],
     'kingdom':       clean['Taxonomic lineage'].apply(kingdom),
     'length':        clean['Length'].astype(int),
     'cleavage_site': clean['Signal peptide'].apply(cleavage_site),
-    'sequence':      clean['Sequence']     
+    'sequence':      clean['Sequence']
 })
 
 out.to_csv('positive_data.tsv', sep='\t', index=False)
 
-#Build the fasta file iterating one row at a time, creating a tuple of 2 elements: one is the sequence name and the other is the sequence itself
-with open("positive_SP_clean.fasta", "w") as f:
-    for _, row in clean.iterrows():
+with open("positive_SP_clean.fasta", "w", encoding="utf-8") as f:
+    for _, row in clean.iterrows():  
         f.write(f">{row['Entry']}\n{row['Sequence']}\n")
