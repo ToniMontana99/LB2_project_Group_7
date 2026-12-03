@@ -47,7 +47,7 @@ def kingdom(s):  # s = string containing the full taxonomic lineage of the row
 
 def cleavage_site(s):  # s = already validated "Signal peptide" string
     m = sp.match(str(s).strip())
-    return int(m.group(2)) if m else None
+    return int(m.group(2)) if m else None #group2 corresponds to the end position of the SP, and therefore the CS position
 
 out = pd.DataFrame({
     'accession':     clean['Entry'],
