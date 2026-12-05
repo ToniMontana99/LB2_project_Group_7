@@ -78,11 +78,6 @@ def aa_composition(sequences, n):
 # 4 - FEATURE EXTRACTION (composition + hydrophobicity, D = 22)
 
 def hydrophobicity_profile(sequence, scale=KD, w=HYDRO_WINDOW):
-    """
-    One value per residue: mean of the scale over the window centred on it.
-    Sequence ends and unknown residues are handled with the shrinking window
-    (average only over the known residues that exist), as in the course notebook.
-    """
     values = np.array([scale.get(aa, np.nan) for aa in sequence], dtype=float)
     known = ~np.isnan(values)
     if not known.any():
@@ -92,10 +87,20 @@ def hydrophobicity_profile(sequence, scale=KD, w=HYDRO_WINDOW):
     if len(values) < w:                          # shorter than one window
         return np.array([values[known].mean()])
 
-    total = np.convolve(np.where(known, values, 0.0), kernel, mode = "same")
-    count = np.convolve(known.astype(float), kernel, mode = "same")
-    with np.errstate(invalid = "ignore", divide = "ignore"):
-        return np.where(count > 0, total / count, np.nan)
+    n = len(values)
+    result = np.full(n, np.nan)
+    half_left = w // 2
+    half_right = w - half_left
+
+    for i in range(n):
+        start = max(0, i - half_left)
+        end = min(n, i + half_right)
+        window_vals = values[start:end]
+        window_known = known[start:end]
+        if window_known.any():
+            result[i] = window_vals[window_known].mean()
+
+    return result
 
 class SPFeatures(BaseEstimator, TransformerMixin):
     """
@@ -152,7 +157,6 @@ def rf_ranking(X_train, y_train):
 # 6 - NESTED CROSS-VALIDATION (k, C, gamma)
 
 def k_grid(D):
-    """k in {D/4, D/2, D}, rounded up: D = 22 -> [6, 11, 22]."""
     return sorted({int(np.ceil(D / 4)), int(np.ceil(D / 2)), D})
 
 def metrics(y_true, y_pred):
@@ -192,7 +196,7 @@ def choose_hyperparameters(X_df, y, fold):
         ranking = rf_ranking(X_fit, y_fit)
         for k in k_grid(X_fit.shape[1]):
             top = ranking[:k]
-            scaler = StandardScaler().fit(X_fit[:, top])        # one scaler per k
+            scaler = StandardScaler().fit(X_fit[:, top])        
             Xf, Xv = scaler.transform(X_fit[:, top]), scaler.transform(X_val[:, top])
             for C in C_GRID:
                 for factor in GAMMA_FACTORS:
@@ -205,7 +209,6 @@ def choose_hyperparameters(X_df, y, fold):
     return best, mean_scores
 
 def warn_if_on_edge(k, C, factor):
-    """The slides ask to extend the grid if the best value lies on its edge."""
     edges = []
     if C in (min(C_GRID), max(C_GRID)):
         edges.append(f"C = {C}")
