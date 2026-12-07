@@ -231,3 +231,72 @@ Paired comparison of the test MCC on the same folds:
 Once the approach was validated, the definitive model (`svm_final_model.pkl.gz`) was trained on the **whole training set**, with hyper-parameters chosen by cross-validation on all 5 subsets: *n* = 22, *k* = 24, C = 1, γ = 1/k; all 24 features are retained. The D = 24 model was selected as the final model before the benchmark evaluation, so that the benchmark remains an unbiased estimate of its performance.
 
 Code and results are in [`0.5_feature_selection_svm/`](0.5_feature_selection_svm/).
+
+## Final Evaluation on the Benchmarking Set
+
+The two definitive models—**von Heijne PSWM** (retrained on all 881 valid positive training contexts with threshold $\theta = 6.334$) and **RBF SVM** ($n = 22$, $k = 24$, $C = 1$, $\gamma = 1/24$, trained on the full training set)—were evaluated once on the unseen hold-out benchmarking set (2,036 sequences: 220 positives, 1,816 negatives)[cite: 48, 49, 52].
+
+| Metric | von Heijne | SVM ($D = 24$) |
+| :--- | :---: | :---: |
+| **Precision** | 0.6875 | **0.8326** |
+| **Recall** | 0.7500 | **0.8591** |
+| **Accuracy** | 0.9361 | **0.9661** |
+| **MCC** | 0.6838 | **0.8271** |
+| **F1** | 0.7174 | **0.8456** |
+
+Both predictors closely match their cross-validation estimates without overfitting, with the **SVM** substantially outperforming the von Heijne matrix across all metrics (MCC **0.8271** vs **0.6838**), halving false positives (38 vs 75) and reducing false negatives (31 vs 55)[cite: 48, 52].
+
+---
+
+## Benchmark Error Analysis
+
+### 1. Taxonomic Distribution of Errors
+
+| Kingdom | Total | Pos (SP) | Neg (non-SP) | VH FP | VH FN | VH FPR (%) | VH FNR (%) | SVM FP | SVM FN | SVM FPR (%) | SVM FNR (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Metazoa** | 1118 | 179 | 939 | 48 | 45 | 5.11% | 25.14% | 30 | 21 | 3.19% | 11.73% |
+| **Fungi** | 544 | 22 | 522 | 5 | 7 | 0.96% | 31.82% | 3 | 8 | 0.57% | 36.36% |
+| **Plants** | 330 | 18 | 312 | 18 | 3 | 5.77% | 16.67% | 4 | 1 | 1.28% | 5.56% |
+| **Other** | 44 | 1 | 43 | 4 | 0 | 9.30% | 0.00% | 1 | 1 | 2.33% | 100.00% |
+
+* **Metazoa** accounts for the highest absolute number of errors simply due to dataset representation (54.9% of the benchmark)[cite: 52].
+* In relative terms, **Fungi** exhibits the highest False Negative Rate for both models (31.82% in von Heijne, 36.36% in SVM), reflecting sequence divergence from the Metazoa-dominated training profile[cite: 52].
+
+### 2. False Positive Analysis: N-Terminal Transmembrane Helices
+
+Cross-referencing benchmark predictions with UniProtKB transmembrane (TM) annotations confirms that hydrophobic N-terminal TM helices are the primary source of false positives for both predictors:
+
+| Model | Total FP | FP with TM helix in first 90 aa | % of Total FP |
+| :--- | :---: | :---: | :---: |
+| **von Heijne** | 75 | 41 | **54.67%** |
+| **SVM ($D = 24$)** | 38 | 23 | **60.53%** |
+
+Although the SVM reduces overall FPs by ~50% compared to von Heijne (38 vs 75) thanks to its structural descriptors (`KD_max_position` and `nregion_charge`), over 60% of its remaining false positives are still driven by early N-terminal TM helices mimicking the SP hydrophobic core[cite: 48, 52].
+
+### 3. False Negative Analysis
+
+#### von Heijne: Cleavage-Site Context
+| Expected LOGO (Training Positives, $n = 881$) | Benchmark FN LOGO ($n = 55$) |
+| :---: | :---: |
+| ![](training_pos_cs_logo.png) | ![](bench_FN_cs_logo.png) |
+
+* **Depleted hydrophobic h-region:** FNs show a strong drop in Leucine across positions `[-13, -6]` (up to −34.5% at position `-13`), partially replaced by bulkier or less canonical hydrophobic residues (`I`, `M`, `F`)[cite: 51, 52].
+* **Weaker `(-3, -1)` cleavage motif:** Alanine is markedly depleted at `-3` (−10.3%) and `-1` (−13.9%), lowering the local log-odds score below the decision threshold[cite: 52].
+
+#### SVM: N-Terminal Feature Distributions
+![](benchmark_svm_fn_features.png)
+
+| Feature | Training Positives (mean) | Benchmark TP (mean) | Benchmark FN (mean) |
+| :--- | :---: | :---: | :---: |
+| **SP length (aa)** | 23.05 | 22.10 | **25.52** |
+| **KD_max** | 3.426 | 3.491 | **2.933** |
+| **KD_mean** | 0.520 | 0.599 | **0.401** |
+| **KD_max_position** | 13.05 | 11.37 | **13.45** |
+| **nregion_charge** | 0.520 | 0.614 | **0.194** |
+
+Compared to training positives and benchmark TPs, **SVM false negatives** ($n = 31$) display[cite: 52]:
+1. **Lower hydrophobicity:** Reduced peak (`KD_max` 2.93 vs 3.49) and mean (`KD_mean` 0.40 vs 0.60) hydrophobicity, driven by lower Leucine (15.8% vs 23.1%) and Alanine (9.4% vs 13.7%) content within the first 22 residues[cite: 50, 52].
+2. **Neutral/less basic n-region:** Mean `nregion_charge` drops to **+0.19** (vs +0.61 in TPs), reflecting Lysine depletion (0.9% vs 2.2%)[cite: 50, 52].
+3. **Longer signal peptides:** Mean length increases to **25.52 aa** (median 24, up to 64 aa vs max 33 aa in TPs), shifting the hydrophobic core downstream (`KD_max_position` 13.45 vs 11.37) and diluting the signal captured by the fixed $n = 22$ composition window[cite: 50, 52].
+
+Code and results are in [`0.6_benchmarking_and_error_analysis/`](0.6_benchmarking_and_error_analysis/).
