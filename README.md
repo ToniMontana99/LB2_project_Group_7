@@ -276,7 +276,7 @@ Cross-referencing benchmark predictions with UniProtKB transmembrane (TM) annota
 | :---: | :---: |
 | ![](0.6_benchmark/training_pos_cs_logo.png) | ![](0.6_benchmark/bench_FN_cs_logo.png) |
 
-*  FNs show a strong drop in Leucine across positions `[-13, -6]`.
+*  FNs show a strong drop in Leucine across positions `[+2, -6]`.
 
 #### SVM: N-Terminal Feature Distributions
 ![](benchmark_svm_fn_features.png)
