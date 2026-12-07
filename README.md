@@ -274,7 +274,7 @@ Cross-referencing benchmark predictions with UniProtKB transmembrane (TM) annota
 #### von Heijne: Cleavage-Site Context
 | Expected LOGO (Training Positives, $n = 881$) | Benchmark FN LOGO ($n = 55$) |
 | :---: | :---: |
-| ![](training_pos_cs_logo.png) | ![](bench_FN_cs_logo.png) |
+| ![](0.6_benchmark/training_pos_cs_logo.png) | ![](0.6_benchmark/bench_FN_cs_logo.png) |
 
 *  FNs show a strong drop in Leucine across positions `[-13, -6]`.
 
