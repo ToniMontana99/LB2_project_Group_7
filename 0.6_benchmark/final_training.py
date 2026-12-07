@@ -274,8 +274,8 @@ if __name__ == "__main__":
 
     all_feature_names = feature_extractor.get_feature_names_out() #retrieve all the 24 features
 
-    # 3. Boolean mask: True for the features kept by the selection, False for the discarded ones
-    selected_mask = feature_selector.get_support() #boolean mask(True for important features)
+    selected_mask = feature_selector.get_support()
+ #Boolean mask: True for the features kept by the selection, False for the discarded ones
 
     selected_feat = all_feature_names[selected_mask] #retain True-masked features
     
