@@ -234,17 +234,15 @@ Code and results are in [`0.5_feature_selection_svm/`](0.5_feature_selection_svm
 
 ## Final Evaluation on the Benchmarking Set
 
-The two definitive models—**von Heijne PSWM** (retrained on all 881 valid positive training contexts with threshold $\theta = 6.334$) and **RBF SVM** ($n = 22$, $k = 24$, $C = 1$, $\gamma = 1/24$, trained on the full training set)—were evaluated once on the unseen hold-out benchmarking set (2,036 sequences: 220 positives, 1,816 negatives)[cite: 48, 49, 52].
+The two definitive models—**von Heijne PSWM** (retrained on all 881 valid positive training contexts with threshold $\theta = 6.334$) and **RBF SVM** ($n = 22$, $k = 24$, $C = 1$, $\gamma = 1/24$, trained on the full training set)—were evaluated once on the benchmarking set (2,036 sequences: 220 positives, 1,816 negatives).
 
 | Metric | von Heijne | SVM ($D = 24$) |
 | :--- | :---: | :---: |
+| **MCC** | 0.6823 | **0.8267** |
 | **Precision** | 0.6875 | **0.8326** |
-| **Recall** | 0.7500 | **0.8591** |
-| **Accuracy** | 0.9361 | **0.9661** |
-| **MCC** | 0.6838 | **0.8271** |
+| **Recall** | 0.75 | **0.8590** |
 | **F1** | 0.7174 | **0.8456** |
-
-Both predictors closely match their cross-validation estimates without overfitting, with the **SVM** substantially outperforming the von Heijne matrix across all metrics (MCC **0.8271** vs **0.6838**), halving false positives (38 vs 75) and reducing false negatives (31 vs 55)[cite: 48, 52].
+| **Accuracy** | 0.9361 | **0.9661** |
 
 ---
 
@@ -259,8 +257,8 @@ Both predictors closely match their cross-validation estimates without overfitti
 | **Plants** | 330 | 18 | 312 | 18 | 3 | 5.77% | 16.67% | 4 | 1 | 1.28% | 5.56% |
 | **Other** | 44 | 1 | 43 | 4 | 0 | 9.30% | 0.00% | 1 | 1 | 2.33% | 100.00% |
 
-* **Metazoa** accounts for the highest absolute number of errors simply due to dataset representation (54.9% of the benchmark)[cite: 52].
-* In relative terms, **Fungi** exhibits the highest False Negative Rate for both models (31.82% in von Heijne, 36.36% in SVM), reflecting sequence divergence from the Metazoa-dominated training profile[cite: 52].
+* **Metazoa** accounts for the highest absolute number of errors simply due to dataset representation (54.9% of the benchmark).
+* In relative terms, **Fungi** exhibits the highest False Negative Rate for both models (31.82% in von Heijne, 36.36% in SVM), reflecting sequence divergence from the Metazoa-dominated training profile.
 
 ### 2. False Positive Analysis: N-Terminal Transmembrane Helices
 
@@ -271,8 +269,6 @@ Cross-referencing benchmark predictions with UniProtKB transmembrane (TM) annota
 | **von Heijne** | 75 | 41 | **54.67%** |
 | **SVM ($D = 24$)** | 38 | 23 | **60.53%** |
 
-Although the SVM reduces overall FPs by ~50% compared to von Heijne (38 vs 75) thanks to its structural descriptors (`KD_max_position` and `nregion_charge`), over 60% of its remaining false positives are still driven by early N-terminal TM helices mimicking the SP hydrophobic core[cite: 48, 52].
-
 ### 3. False Negative Analysis
 
 #### von Heijne: Cleavage-Site Context
@@ -280,8 +276,7 @@ Although the SVM reduces overall FPs by ~50% compared to von Heijne (38 vs 75) t
 | :---: | :---: |
 | ![](training_pos_cs_logo.png) | ![](bench_FN_cs_logo.png) |
 
-* **Depleted hydrophobic h-region:** FNs show a strong drop in Leucine across positions `[-13, -6]` (up to −34.5% at position `-13`), partially replaced by bulkier or less canonical hydrophobic residues (`I`, `M`, `F`)[cite: 51, 52].
-* **Weaker `(-3, -1)` cleavage motif:** Alanine is markedly depleted at `-3` (−10.3%) and `-1` (−13.9%), lowering the local log-odds score below the decision threshold[cite: 52].
+*  FNs show a strong drop in Leucine across positions `[-13, -6]`.
 
 #### SVM: N-Terminal Feature Distributions
 ![](benchmark_svm_fn_features.png)
@@ -294,9 +289,8 @@ Although the SVM reduces overall FPs by ~50% compared to von Heijne (38 vs 75) t
 | **KD_max_position** | 13.05 | 11.37 | **13.45** |
 | **nregion_charge** | 0.520 | 0.614 | **0.194** |
 
-Compared to training positives and benchmark TPs, **SVM false negatives** ($n = 31$) display[cite: 52]:
-1. **Lower hydrophobicity:** Reduced peak (`KD_max` 2.93 vs 3.49) and mean (`KD_mean` 0.40 vs 0.60) hydrophobicity, driven by lower Leucine (15.8% vs 23.1%) and Alanine (9.4% vs 13.7%) content within the first 22 residues[cite: 50, 52].
-2. **Neutral/less basic n-region:** Mean `nregion_charge` drops to **+0.19** (vs +0.61 in TPs), reflecting Lysine depletion (0.9% vs 2.2%)[cite: 50, 52].
-3. **Longer signal peptides:** Mean length increases to **25.52 aa** (median 24, up to 64 aa vs max 33 aa in TPs), shifting the hydrophobic core downstream (`KD_max_position` 13.45 vs 11.37) and diluting the signal captured by the fixed $n = 22$ composition window[cite: 50, 52].
+Compared to training positives and benchmark TPs, **SVM false negatives** ($n = 31$) show:
+1. **Lower hydrophobicity:** Reduced peak (`KD_max` 2.93 vs 3.49) and mean (`KD_mean` 0.40 vs 0.60) hydrophobicity, driven by lower Leucine (15.8% vs 23.1%) and Alanine (9.4% vs 13.7%) content within the first 22 residues.
+2. **Neutral/less basic n-region:** Mean `nregion_charge` drops to **+0.19** (vs +0.61 in TPs), reflecting Lysine depletion (0.9% vs 2.2%).
+3. **Longer signal peptides:** Mean length increases to **25.52 aa** (median 24, up to 64 aa vs max 33 aa in TPs), shifting the hydrophobic core downstream (`KD_max_position` 13.45 vs 11.37) and diluting the signal captured by the fixed $n = 22$ composition window.
 
-Code and results are in [`0.6_benchmarking_and_error_analysis/`](0.6_benchmarking_and_error_analysis/).
